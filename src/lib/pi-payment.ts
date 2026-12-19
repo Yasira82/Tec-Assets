@@ -1,3 +1,10 @@
+// Pi's access token from an authenticate answer, or null. It goes with the approve so
+// the payment service can check (Pi /v2/me) that the Pioneer paying is the signed-in
+// account (Tec-core-backend #589). Taken from THIS tap's handshake only; never stored.
+const accessTokenOf = (answer: unknown): string | null => {
+  const t = (answer as { accessToken?: unknown } | null | undefined)?.accessToken;
+  return typeof t === 'string' && t ? t : null;
+};
 const getCsrfToken = (): string =>
   typeof document === 'undefined' ? '' :
   document.cookie.match(/(?:^|;\s*)tec_csrf=([^;]*)/)?.[1] ?? '';
@@ -66,8 +73,9 @@ export const createU2APayment = async (
     const headers: Record<string, string> = { 'Content-Type': 'application/json', 'x-csrf-token': getCsrfToken() };
     if (token) headers['Authorization'] = `Bearer ${token}`;
 
+    let piAccessToken: string | null = null;
     try {
-      await window.Pi.authenticate(
+      piAccessToken = accessTokenOf(await window.Pi.authenticate(
         ['username', 'payments'],
         async (incomplete: unknown) => {
           const pid = (incomplete as { identifier?: string } | null)?.identifier;
@@ -79,7 +87,7 @@ export const createU2APayment = async (
             });
           } catch {}
         },
-      );
+      ));
     } catch (authErr) {
       done({
         status:  'error',
@@ -97,7 +105,10 @@ export const createU2APayment = async (
             try {
               const res = await fetch('/api/bff/payment/approve', {
                 method: 'POST', credentials: 'include', headers,
-                body: JSON.stringify({ payment_id: internalId, pi_payment_id: piPaymentId }),
+                body: JSON.stringify({
+                  payment_id: internalId, pi_payment_id: piPaymentId,
+                  ...(piAccessToken ? { pi_access_token: piAccessToken } : {}),
+                }),
               });
               if (!res.ok) {
                 const err = await res.json().catch(() => ({}));
