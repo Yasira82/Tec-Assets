@@ -1,6 +1,7 @@
 import { PiAuthResult, TecAuthResponse, PiPaymentData, PiPaymentCallbacks } from '@/types/pi.types';
 import sdk from '@/lib/sdk';
 import { markPiSignedIn } from '@/lib/pi/visit-sign-in';
+import { PiRuntime } from '@/lib/pi/PiRuntime';
 
 declare global {
   interface Window {
@@ -275,8 +276,8 @@ const authenticateWithTimeout = async (timeout?: number): Promise<PiAuthResult> 
     const timer = setTimeout(() => {
       reject(new Error(isPiBrowser() ? ERRORS.AUTH_TIMEOUT : ERRORS.NOT_PI_BROWSER));
     }, timeout ?? getAuthTimeout());
-    window.Pi.authenticate(['username', 'payments'], handleIncompletePayment)
-      .then(r => { clearTimeout(timer); resolve(r); })
+    PiRuntime.authenticate(['username', 'payments'], handleIncompletePayment as (p: unknown) => void)
+      .then(r => { clearTimeout(timer); resolve(r as PiAuthResult); })
       .catch(e => { clearTimeout(timer); reject(e); });
   });
 };

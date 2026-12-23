@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { gatewayFetch } from '@/lib/gateway-fetch';
 
 // Backend keep-warm probe. Railway services sleep after idle; the first real
 // request then eats the cold start (5xx/504 or seconds of latency — July 2026
@@ -11,7 +12,7 @@ export async function GET() {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 8000);
-      await fetch(`${gateway}/health`, { cache: 'no-store', signal: ctrl.signal });
+      await gatewayFetch(`${gateway}/health`, { cache: 'no-store', signal: ctrl.signal });
       clearTimeout(timer);
     } catch { /* cold start in progress — that IS the point */ }
   }

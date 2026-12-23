@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { gatewayFetch } from '@/lib/gateway-fetch';
 
 export async function GET() {
   // NEW-A: server-only — never NEXT_PUBLIC_* (would leak the URL to the client).
@@ -9,7 +10,7 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch(`${gatewayUrl}/health`, {
+    const res = await gatewayFetch(`${gatewayUrl}/health`, {
       signal: AbortSignal.timeout(5000),
     });
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { gatewayFetch } from '@/lib/gateway-fetch';
 
 // Readiness endpoint (C-92 / C-96) — the counterpart to /api/health, and deliberately
 // its opposite in one respect.
@@ -55,7 +56,7 @@ export async function GET() {
   }
 
   try {
-    const res = await fetch(`${GW}/health`, {
+    const res = await gatewayFetch(`${GW}/health`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
       cache: 'no-store',
     });

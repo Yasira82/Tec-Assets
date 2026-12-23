@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { gatewayFetch } from '@/lib/gateway-fetch';
 
 /**
  * The browser's refresh, for a session this app signed in itself (`pi-login` writes
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   let backendRes: Response;
   try {
-    backendRes = await fetch(`${gateway}/api/v1/auth/refresh`, {
+    backendRes = await gatewayFetch(`${gateway}/api/v1/auth/refresh`, {
       method:  'POST',
       headers: {
         'Content-Type': 'application/json',
