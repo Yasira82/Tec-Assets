@@ -57,6 +57,7 @@ export const createU2APayment = async (
 
     let settled  = false;
     let approved = false;
+    let asking   = 0;   // approval requests with no answer yet; it counts only until one goes through
     let approval: ReturnType<typeof setTimeout> | undefined;
     const done = (result: PaymentResult) => {
       if (settled) return;
@@ -114,6 +115,11 @@ export const createU2APayment = async (
             // Our own approval has a wait of its own. Pi may ask several times; it is one wait for all of them.
             approval ??= setTimeout(
               () => done({ status: 'error', success: false, message: APPROVAL_TOO_SLOW }), APPROVAL_WAIT_MS);
+            // One that fails ends the payment only when none has gone through and none is still on its way.
+            const failed = (message: string) => {
+              if (!approved && asking === 0) done({ status: 'error', success: false, message });
+            };
+            asking += 1;
             try {
               const res = await fetch('/api/bff/payment/approve', {
                 method: 'POST', credentials: 'include', headers,
@@ -124,10 +130,11 @@ export const createU2APayment = async (
               });
               if (res.ok) { approved = true; clearTimeout(approval); return; }
               const err = await res.json().catch(() => ({}));
-              // A repeat that fails says nothing about a payment that is already approved.
-              if (!approved) done({ status: 'error', success: false, message: (err as any)?.error?.message ?? 'Approve failed' });
+              asking -= 1;
+              failed((err as any)?.error?.message ?? 'Approve failed');
             } catch (err) {
-              if (!approved) done({ status: 'error', success: false, message: String(err) });
+              asking -= 1;
+              failed(String(err));
             }
           },
           onReadyForServerCompletion: async (piPaymentId: string, txid: string) => {

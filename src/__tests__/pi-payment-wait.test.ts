@@ -122,6 +122,46 @@ describe('the wait for our own approval', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(done).not.toHaveBeenCalled();
   });
+  /** Two approval requests on the way at once; each is answered by hand, in any order. */
+  const twoAtOnce = async () => {
+    const answers: Array<{ ok: () => void; no: () => void; lost: () => void }> = [];
+    server.mockImplementation(() => new Promise<Response>((resolve, reject) => answers.push({
+      ok:   () => resolve(Response.json({ success: true })),
+      no:   () => resolve(Response.json({ error: { message: 'conflict' } }, { status: 409 })),
+      lost: () => reject(new Error('offline')),
+    })));
+    const done = await start();
+    void cb.onReadyForServerApproval('pi-1');
+    void cb.onReadyForServerApproval('pi-1');
+    const [first, second] = answers;
+    if (!first || !second) throw new Error('expected two requests');
+    return { done, first, second, tick: () => vi.advanceTimersByTimeAsync(0) };
+  };
+  it.each(['no', 'lost'] as const)('a repeat that fails (%s) while the first is still on its way does not end it', async (how) => {
+    const { done, first, second, tick } = await twoAtOnce();
+    second[how](); await tick();
+    expect(done).not.toHaveBeenCalled();
+    first.ok(); await tick();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    expect(done).not.toHaveBeenCalled();
+    server.mockImplementation(async () => Response.json({ success: true }));
+    await cb.onReadyForServerCompletion('pi-1', 'tx-1');
+    await tick();
+    expect(done).toHaveBeenCalledExactlyOnceWith({ status: 'completed', success: true, paymentId: 'pay-1', txid: 'tx-1' });
+  });
+  it('ends at the last one when every request fails, not at the first', async () => {
+    const { done, first, second, tick } = await twoAtOnce();
+    first.lost(); await tick();
+    expect(done).not.toHaveBeenCalled();
+    second.no(); await tick();
+    expect(done).toHaveBeenCalledExactlyOnceWith({ status: 'error', success: false, message: 'conflict' });
+  });
+  it('one that failed and one that never comes back still end with the wait', async () => {
+    const { done, first, tick } = await twoAtOnce();
+    first.no(); await tick();
+    await vi.advanceTimersByTimeAsync(APPROVAL_WAIT_MS);
+    expect(done).toHaveBeenCalledExactlyOnceWith({ status: 'error', success: false, message: APPROVAL_TOO_SLOW });
+  });
   it('a refused first approval still ends it', async () => {
     server.mockImplementation(refused);
     const done = await start();
