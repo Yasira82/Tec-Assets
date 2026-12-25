@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { isPiBrowser } from '@/lib/pi/pi-browser';
 
 const HUB_URL    = 'https://hub.tecosystem.app';
 const ASSETS_URL = 'https://assets.tecosystem.app';
@@ -36,7 +37,11 @@ export default function HomePage() {
 
   useEffect(() => {
     const token = getTokenFromCookie();
-    if (token) {
+    // In Pi Browser the app signs the visitor in itself, on /app, instead of leaving for the Hub. `redirect` in the
+    // address means the middleware just sent them here from /app: never send those back, or the two would loop.
+    const signsInItself = isPiBrowser(navigator.userAgent)
+      && !new URLSearchParams(window.location.search).has('redirect');
+    if (token || signsInItself) {
       router.replace('/app');
     } else {
       window.location.href = ssoUrl();
