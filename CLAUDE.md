@@ -82,6 +82,15 @@ npx playwright test # E2E tests
 
 ---
 
+## Defect prevention — read before new work
+
+Before new work, read the articles that apply in `tec-knowledge-base/governance/DEFECT_PREVENTION_RULES.md`
+(`DP-1` – `DP-12`: the mistakes TEC has already made). Name them in the PR and say how the change keeps them.
+A fix starts with a failing test that names its finding, looks for the same mistake elsewhere, and is recorded in
+`tec-engineering-continuity/prevention/map.json`. The rules live only in the KB; do not copy them here.
+
+---
+
 ## What NOT To Do
 
 - Do NOT skip ADR-007 `isHubNavigation()` check before any Pi payment
