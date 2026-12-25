@@ -1,6 +1,7 @@
 // Pi's access token from an authenticate answer, or null. It goes with the approve so
 // the payment service can check (Pi /v2/me) that the Pioneer paying is the signed-in
 // account (Tec-core-backend #589). Taken from THIS tap's handshake only; never stored.
+import { PiRuntime } from '@/lib/pi/PiRuntime';
 const accessTokenOf = (answer: unknown): string | null => {
   const t = (answer as { accessToken?: unknown } | null | undefined)?.accessToken;
   return typeof t === 'string' && t ? t : null;
@@ -75,7 +76,7 @@ export const createU2APayment = async (
 
     let piAccessToken: string | null = null;
     try {
-      piAccessToken = accessTokenOf(await window.Pi.authenticate(
+      piAccessToken = accessTokenOf(await PiRuntime.authenticate(
         ['username', 'payments'],
         async (incomplete: unknown) => {
           const pid = (incomplete as { identifier?: string } | null)?.identifier;
@@ -98,7 +99,7 @@ export const createU2APayment = async (
     }
 
     try {
-      window.Pi.createPayment(
+      PiRuntime.createPayment(
         { amount, memo, metadata: { ...metadata, internalId } },
         {
           onReadyForServerApproval: async (piPaymentId: string) => {

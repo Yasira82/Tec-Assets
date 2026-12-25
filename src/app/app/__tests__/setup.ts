@@ -13,29 +13,33 @@ vi.mock('next/navigation', () => ({
   usePathname: () => '/app',
 }));
 
-// ── Mock Pi SDK ───────────────────────────────────────────
-Object.defineProperty(window, 'Pi', {
-  writable:     true,
-  configurable: true,
-  value: { authenticate: vi.fn(), createPayment: vi.fn() },
-});
+// A test that asks for `@vitest-environment node` has no window; these are for the rest.
+if (typeof window !== 'undefined') {
+  // ── Mock Pi SDK ───────────────────────────────────────────
+  Object.defineProperty(window, 'Pi', {
+    writable:     true,
+    configurable: true,
+    value: { authenticate: vi.fn(), createPayment: vi.fn() },
+  });
 
-// ── Mock cookies ─────────────────────────────────────────
-Object.defineProperty(document, 'cookie', {
-  writable:     true,
-  configurable: true,
-  value: 'tec_access_token=test-token; tec_csrf=test-csrf; tec_user=%7B%22id%22%3A%22user-123%22%2C%22piUsername%22%3A%22testuser%22%7D',
-});
+  // ── Mock cookies ─────────────────────────────────────────
+  Object.defineProperty(document, 'cookie', {
+    writable:     true,
+    configurable: true,
+    value: 'tec_access_token=test-token; tec_csrf=test-csrf; tec_user=%7B%22id%22%3A%22user-123%22%2C%22piUsername%22%3A%22testuser%22%7D',
+  });
 
-// ── Mock window.location ──────────────────────────────────
-Object.defineProperty(window, 'location', {
-  writable:     true,
-  configurable: true,
-  value: { href: '', search: '', pathname: '/app' },
-});
+  // ── Mock window.location ──────────────────────────────────
+  Object.defineProperty(window, 'location', {
+    writable:     true,
+    configurable: true,
+    value: { href: '', search: '', pathname: '/app' },
+  });
+}
 
 // ── Reset mocks before each test ─────────────────────────
 beforeEach(() => {
+  if (typeof window === 'undefined') return;
   window.location.href   = '';
   window.location.search = '';
   vi.clearAllMocks();

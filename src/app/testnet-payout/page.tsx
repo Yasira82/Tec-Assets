@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { TEC_COLORS } from '@yasser172/tec-ui';
+import { PiRuntime } from '@/lib/pi/PiRuntime';
 
 /**
  * Assets Testnet payout — the Pi Portal will not grant Assets's Mainnet App
@@ -16,10 +17,7 @@ import { TEC_COLORS } from '@yasser172/tec-ui';
  * and the claim is sent once more — one tap for everyone.
  */
 
-type PiWindow = {
-  __TEC_PI_FOREIGN_SESSION?: boolean;
-  Pi?: { authenticate?: (scopes: string[], onIncomplete: (p: unknown) => void) => Promise<{ accessToken?: string }> };
-};
+type PiWindow = { __TEC_PI_FOREIGN_SESSION?: boolean };
 
 const csrf = (): string =>
   document.cookie.split('; ').find((r) => r.startsWith('tec_csrf='))?.split('=')[1] ?? '';
@@ -38,8 +36,8 @@ export default function TestnetPayoutPage() {
     try {
       const w = window as unknown as PiWindow;
       if (w.__TEC_PI_FOREIGN_SESSION === true) throw new Error('Open this page directly in the Assets Testnet app, not from the Hub.');
-      if (typeof w.Pi?.authenticate !== 'function') throw new Error('Open this page in Pi Browser.');
-      const auth = await w.Pi.authenticate(['username', 'payments', 'wallet_address'], () => { /* no payment to resume here */ });
+      if (!PiRuntime.isAvailable()) throw new Error('Open this page in Pi Browser.');
+      const auth = await PiRuntime.authenticate(['username', 'payments', 'wallet_address'], () => { /* no payment to resume here */ }) as { accessToken?: string } | null;
       if (!auth?.accessToken) throw new Error('Pi did not sign you in.');
       const send = () => fetch('/api/bff/testnet-payout', {
         method: 'POST', credentials: 'include',
