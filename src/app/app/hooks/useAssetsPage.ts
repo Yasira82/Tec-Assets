@@ -31,6 +31,7 @@ export function useAssetsPage() {
   const router                               = useRouter();
 
   const [wallet,            setWallet]            = useState<WalletData | null>(null);
+  const [walletFailed,      setWalletFailed]      = useState(false);
   const [assets,            setAssets]            = useState<Asset[]>([]);
   const [listings,          setListings]          = useState<Listing[]>([]);
   const [purchases,         setPurchases]         = useState<Purchase[]>([]);
@@ -84,12 +85,18 @@ export function useAssetsPage() {
   const fetchData = useCallback(async () => {
     setDataLoading(true);
     try {
-      const [walletRes, assetsRes] = await Promise.all([
-        fetch('/api/bff/wallet/balance', { credentials: 'include', cache: 'no-store' }),
-        fetch('/api/bff/assets/list',    { credentials: 'include', cache: 'no-store' }),
+      // Each source fails on its own. A balance that could not be read is said to be
+      // unavailable, and the last one is not kept in its place.
+      const [walletData, assetsRes] = await Promise.all([
+        fetch('/api/bff/wallet/balance', { credentials: 'include', cache: 'no-store' })
+          .then(async r => (r.ok ? (await r.json()) as WalletData : null))
+          .catch(() => null),
+        fetch('/api/bff/assets/list',    { credentials: 'include', cache: 'no-store' })
+          .catch(() => null),
       ]);
-      if (walletRes.ok) setWallet(await walletRes.json());
-      if (assetsRes.ok) { const d = await assetsRes.json(); setAssets(d?.data ?? []); }
+      setWallet(walletData);
+      setWalletFailed(walletData === null);
+      if (assetsRes?.ok) { const d = await assetsRes.json(); setAssets(d?.data ?? []); }
     } catch { /* silent */ }
     finally { setDataLoading(false); }
   }, []);
@@ -245,7 +252,7 @@ export function useAssetsPage() {
     // auth
     user, isAuthenticated, isLoading, router,
     // data
-    wallet, assets, listings, purchases,
+    wallet, walletFailed, assets, listings, purchases,
     // ui state
     activeTab, setActiveTab,
     assetFilter, setAssetFilter,

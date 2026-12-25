@@ -45,6 +45,9 @@ export const en = {
     assetBreakdown:  'ASSET BREAKDOWN',
     piBalance:       'Pi Balance',
     assetsValue:     'Assets Value',
+    tecBalance:      'TEC Balance',
+    balanceUnavailable: 'Not available right now',
+    balanceNote:     'TEC Balance is what you earned from sales in TEC. It is not your Pi Network wallet.',
     connecting:      'Connecting to TEC...',
   },
   settings: {

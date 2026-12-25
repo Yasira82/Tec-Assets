@@ -43,6 +43,9 @@ export const ar = {
     assetBreakdown:  'تفصيل الأصول',
     piBalance:       'رصيد Pi',
     assetsValue:     'قيمة الأصول',
+    tecBalance:      'رصيد TEC',
+    balanceUnavailable: 'غير متاح الآن',
+    balanceNote:     'رصيد TEC هو ما كسبته من مبيعاتك في TEC. وهو ليس محفظة Pi Network الخاصة بك.',
     connecting:      'جاري الاتصال بـ TEC...',
   },
   settings: {
