@@ -76,6 +76,14 @@ describe('SignInGate', () => {
     expect(selfSignIn).not.toHaveBeenCalled();
   });
 
+  it('when Pi never answers the tap, the Hub is still a way on', async () => {
+    me(401); selfSignIn.mockReturnValue(new Promise(() => { /* Pi is silent */ }));
+    render(<SignInGate><p /></SignInGate>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign in with Pi' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in through the Hub instead' }));
+    expect(loc.href).toContain('/api/auth/sso?target=');
+  });
+
   it('/app is behind the gate — the default export wraps the page in it', () => {
     const page = readFileSync(join(process.cwd(), 'src/app/app/page.tsx'), 'utf8');
     expect(page).toMatch(/export default function \w+\(\) \{\s*return <SignInGate><\w+ \/><\/SignInGate>;/);

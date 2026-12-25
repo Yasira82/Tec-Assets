@@ -65,7 +65,8 @@ export function SignInGate({ children }: { children: React.ReactNode }) {
           style={{ width: '100%', padding: '13px 18px', fontSize: 15, fontWeight: 700, borderRadius: 12, border: 'none', cursor: 'pointer', color: TEC_COLORS.bg, background: `linear-gradient(135deg, ${TEC_COLORS.gold}, ${TEC_COLORS.goldDark})`, opacity: state !== 'idle' ? 0.6 : 1 }}>
           {state === 'idle' ? s.button : s.busy}
         </button>
-        <button onClick={viaHub} disabled={state !== 'idle'}
+        {/* Never disabled: when Pi does not answer, this is the only way on. */}
+        <button onClick={viaHub}
           style={{ background: 'none', border: 'none', color: TEC_COLORS.subtext, fontSize: 13, marginTop: 12, cursor: 'pointer', textDecoration: 'underline' }}>
           {s.viaHub}
         </button>

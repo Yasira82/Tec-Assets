@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { isPiBrowser } from '@/lib/pi/pi-browser';
 
 const PROTECTED_ROUTES  = ['/app', '/dashboard', '/profile', '/settings'];
 const CSRF_SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -61,7 +62,12 @@ export function middleware(req: NextRequest) {
   const method       = req.method.toUpperCase();
 
   // ── Page auth guard ──────────────────────────────────────
-  const isProtected = PROTECTED_ROUTES.some(r => pathname.startsWith(r));
+  // In Pi Browser `/app` opens as it is: its SignInGate shows nothing of the app without a session, and the app signs
+  // the visitor in there (PiVisitSignIn). Sent to the landing instead, they left for the Hub, and Pi often did not
+  // take the tab they came back in as the app's own: the payment then hung. Data stays behind the API's own checks.
+  const opensAsItIs = (pathname === '/app' || pathname.startsWith('/app/'))
+    && isPiBrowser(req.headers.get('user-agent') ?? '');
+  const isProtected = !opensAsItIs && PROTECTED_ROUTES.some(r => pathname.startsWith(r));
   if (isProtected) {
     const token = req.cookies.get('tec_access_token')?.value;
     if (!token || token.trim() === '') {

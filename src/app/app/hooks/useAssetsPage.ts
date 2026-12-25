@@ -6,28 +6,12 @@ import { usePiAuth }                        from '@/lib-client/hooks/usePiAuth';
 import { useSettings }                      from '@/lib/hooks/useSettings';
 import { followUntilSettled, PENDING_MESSAGE } from '@/lib/purchase-followup';
 import { Asset, Listing, WalletData, MainTab, Purchase } from '../types';
-import {
-  createPaymentRecord,
-  createU2APayment,
-  handleBuy as hubHandleBuy,
-} from '@yasser172/tec-ui/payment';
+import { handleBuy as hubHandleBuy } from '@yasser172/tec-ui/payment';
+// This app's own payment, like its other three buttons: the package's copy still tells a slow payer that the payment
+// timed out, and sends no Pi token with the approval.
+import { createPaymentRecord, createU2APayment } from '@/lib/pi-payment';
 
-const HUB_URL    = process.env.NEXT_PUBLIC_HUB_URL    ?? 'https://hub.tecosystem.app';
 const ASSETS_URL = process.env.NEXT_PUBLIC_ASSETS_URL ?? 'https://assets.tecosystem.app';
-// The SSO return address must be the host the visitor is ACTUALLY on, read at
-// CLICK time. As a module constant it was frozen to the Mainnet host, so a
-// visitor on the paired Testnet host was handed to the Hub with the wrong
-// return address: the Hub logged them in correctly and returned them to the
-// OTHER origin, where the session then lived. The Testnet host stayed
-// "Unauthorized" with nothing in any log, because nothing failed.
-//
-// Nothing is weakened: this is the origin the page was SERVED from, which a
-// visitor cannot forge, and the Hub validates every target against its own
-// ALLOWED_TARGETS regardless.
-const ssoUrl = (): string => {
-  const back = typeof window === 'undefined' ? ASSETS_URL : window.location.origin;
-  return `${HUB_URL}/api/auth/sso?target=${encodeURIComponent(back)}`;
-};
 
 export const getCsrfToken = (): string => {
   if (typeof document === 'undefined') return '';
@@ -98,7 +82,6 @@ export function useAssetsPage() {
   }, []);
 
   const fetchData = useCallback(async () => {
-    if (!getTokenFromCookie()) return;
     setDataLoading(true);
     try {
       const [walletRes, assetsRes] = await Promise.all([
@@ -114,8 +97,8 @@ export function useAssetsPage() {
   // ── Payment success handler ───────────────────────────────
   useEffect(() => {
     if (isLoading) return;
-    const token = getTokenFromCookie();
-    if (!token && !isAuthenticated) { window.location.href = ssoUrl(); return; }
+    // No hop to the Hub from here: SignInGate shows this screen only to a visitor with a session. Pi Browser can hide
+    // the cookie from the page, and the hop then took a signed-in visitor away.
 
     const params        = new URLSearchParams(window.location.search);
     const paymentStatus = params.get('payment_status');
@@ -185,7 +168,6 @@ export function useAssetsPage() {
       listing.price,
       listing.id,
       `Buy ${listing.title} — TEC Assets`,
-      'assets',
     );
     if (!internalId) { showToast('Payment init failed — try again', 'error'); return; }
 
