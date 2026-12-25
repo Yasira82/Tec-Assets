@@ -1,11 +1,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { authenticateAtTap } from '@/lib/tap-auth';
+import { piCircuitBreaker } from '@/lib/pi/PiCircuitBreaker';
 
 type W = { Pi?: { authenticate: ReturnType<typeof vi.fn> }; __TEC_PI_AUTHENTICATED?: boolean };
 const w = window as unknown as W;
 
 describe('authenticateAtTap — a tap never waits on a sign-in Pi does not answer', () => {
-  beforeEach(() => { delete w.__TEC_PI_AUTHENTICATED; vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true })); });
+  beforeEach(() => { piCircuitBreaker.reset(); delete w.__TEC_PI_AUTHENTICATED; vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true })); });
   afterEach(() => { delete w.Pi; vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it('true when Pi signs the tab in, and remembers it', async () => {
@@ -30,6 +31,12 @@ describe('authenticateAtTap — a tap never waits on a sign-in Pi does not answe
     await expect(authenticateAtTap()).resolves.toBe(false);
     delete w.Pi;
     await expect(authenticateAtTap()).resolves.toBe(false);
+  });
+
+  it('after three failures it stops asking Pi and answers false at once', async () => {
+    w.Pi = { authenticate: vi.fn().mockRejectedValue(new Error('denied')) };
+    for (let i = 0; i < 4; i++) await expect(authenticateAtTap()).resolves.toBe(false);
+    expect(w.Pi.authenticate).toHaveBeenCalledTimes(3);
   });
 
   it('an incomplete payment Pi reports is sent to be resolved, not dropped', async () => {

@@ -10,7 +10,8 @@ import { join, relative } from 'node:path';
  * layout.tsx, which runs before any module is loaded.
  */
 const ROOT = join(__dirname, '..');
-const DIRECT = /(window as any)?\.?\bwindow\.Pi\.(authenticate|createPayment)\(|\(window as any\)\.Pi\.(authenticate|createPayment)\(/;
+// Whatever `window` is called at the call site: `window.Pi`, `(window as any).Pi`, `w.Pi`.
+const DIRECT = /\.Pi[!?]?\.(authenticate|createPayment)\(/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

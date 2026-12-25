@@ -1,8 +1,10 @@
+import { PiRuntime } from '@/lib/pi/PiRuntime';
+
 const getCsrfToken = (): string =>
   document.cookie.match(/(?:^|;\s*)tec_csrf=([^;]*)/)?.[1] ?? '';
 
 /**
- * Pi.authenticate at the moment of a tap, with a deadline.
+ * Pi's sign-in at the moment of a tap, with a deadline.
  *
  * In a tab Pi Browser does not answer — one opened through the Hub, or any
  * Pi session another origin owns — `Pi.authenticate` never settles: no
@@ -19,9 +21,9 @@ const getCsrfToken = (): string =>
 export const TAP_AUTH_TIMEOUT_MS = 10_000;
 
 export const authenticateAtTap = async (timeoutMs = TAP_AUTH_TIMEOUT_MS): Promise<boolean> => {
-  const w = window as unknown as { Pi?: { authenticate: (s: string[], cb: (p: unknown) => void) => Promise<unknown> }; __TEC_PI_AUTHENTICATED?: boolean };
+  const w = window as unknown as { __TEC_PI_AUTHENTICATED?: boolean };
   if (w.__TEC_PI_AUTHENTICATED) return true;
-  if (!w.Pi) return false;
+  if (!PiRuntime.isAvailable()) return false;
 
   const onIncomplete = (incomplete: unknown) => {
     const pid = (incomplete as { identifier?: string } | null)?.identifier;
@@ -37,7 +39,7 @@ export const authenticateAtTap = async (timeoutMs = TAP_AUTH_TIMEOUT_MS): Promis
   const deadline = new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), timeoutMs); });
   try {
     const ok = await Promise.race([
-      w.Pi.authenticate(['username', 'payments'], onIncomplete).then(() => true as const),
+      PiRuntime.authenticate(['username', 'payments'], onIncomplete).then(() => true as const),
       deadline,
     ]);
     if (ok) w.__TEC_PI_AUTHENTICATED = true;
