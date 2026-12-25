@@ -15,6 +15,7 @@ import { CancelConfirmModal } from './components/CancelConfirmModal';
 import { AssetsTab }      from './components/AssetsTab';
 import { MarketplaceTab } from './components/MarketplaceTab';
 import { PurchasesTab }   from './components/PurchasesTab';
+import { BalanceTile }    from './components/BalanceTile';
 import { PortfolioTab }   from './components/PortfolioTab';
 import { BottomNav }      from './components/BottomNav';
 import { MainTab }        from './types';
@@ -30,8 +31,6 @@ function AssetsPageInner() {
   const filtered      = s.assetFilter === 'all' ? s.assets : s.assets.filter(a =>
     a.asset_type === (s.assetFilter === 'domains' ? 'domain' : 'nft'));
   const totalValue    = s.assets.reduce((sum, a) => sum + Number(a.value ?? 0), 0);
-  const displayBalance = s.settings.hideBalance ? '****'
-    : s.wallet ? `${Number(s.wallet.balance).toFixed(2)} π` : '—';
   const displayTotal  = s.settings.hideBalance ? '****' : `${totalValue.toFixed(2)}`;
 
   return (
@@ -155,8 +154,8 @@ function AssetsPageInner() {
               </span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
+              <BalanceTile wallet={s.wallet} failed={s.walletFailed} hidden={s.settings.hideBalance} />
               {[
-                { label: 'Balance',   value: displayBalance },
                 { label: 'Assets',    value: s.assets.length.toString() },
                 { label: 'Purchases', value: s.purchases.length.toString() },
               ].map(st => (
@@ -247,7 +246,7 @@ function AssetsPageInner() {
         )}
         {s.activeTab === 'portfolio' && (
           <PortfolioTab
-            assets={s.assets} wallet={s.wallet}
+            assets={s.assets} wallet={s.wallet} walletFailed={s.walletFailed}
             showValues={s.settings.showValues}
             hideBalance={s.settings.hideBalance}
           />

@@ -3,12 +3,14 @@
 import { Asset, WalletData } from '../types';
 import { goToTEC }           from '@/lib/tec-navigation';
 import { useTranslation }    from '@/lib/i18n';
+import { BalanceTile }       from './BalanceTile';
 
 export function PortfolioTab({
-  assets, wallet, showValues, hideBalance,
+  assets, wallet, walletFailed, showValues, hideBalance,
 }: {
   assets:      Asset[];
   wallet:      WalletData | null;
+  walletFailed: boolean;
   showValues:  boolean;
   hideBalance: boolean;
 }) {
@@ -41,8 +43,8 @@ export function PortfolioTab({
           {fmt(`${totalValue.toFixed(2)} π`)}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <BalanceTile wallet={wallet} failed={walletFailed} hidden={hideBalance} background="#ffffff05" />
           {[
-            { label: 'Pi Balance',   value: wallet ? fmt(`${Number(wallet.balance).toFixed(2)} π`) : '—' },
             { label: 'Assets Value', value: showValues ? fmt(`${totalValue.toFixed(2)} π`) : '****' },
           ].map(s => (
             <div key={s.label} style={{ background: '#ffffff05', borderRadius: 12, padding: '12px' }}>
@@ -51,6 +53,7 @@ export function PortfolioTab({
             </div>
           ))}
         </div>
+        <div dir="auto" style={{ fontSize: 10, color: '#6b6b7a', marginTop: 10, lineHeight: 1.5 }}>{t.assets.balanceNote}</div>
       </div>
 
       {breakdown.length > 0 && (
