@@ -40,7 +40,11 @@ export function ListForSaleModal({
           },
           body: JSON.stringify({ listingId: listing.id, price: p }),
         });
-        if (!res.ok) { setError('Failed to update price'); return; }
+        if (!res.ok) {
+          const d = await res.json().catch(() => null) as { message?: unknown } | null;
+          setError(res.status === 409 && typeof d?.message === 'string' ? d.message : 'Failed to update price');
+          return;
+        }
       } else {
         const res = await fetch('/api/bff/marketplace/list', {
           method:      'POST',

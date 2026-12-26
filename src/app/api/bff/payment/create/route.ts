@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { networkMetadata } from '@/lib/pi-network';
 import { checkAssetQuota, createsAsset, quotaRefusal } from '@/lib/server/asset-quota';
+import { isListing, reserveListing } from '@/lib/server/reserve-listing';
 import { gatewayFetch } from '@/lib/gateway-fetch';
 
 const GW = process.env.API_GATEWAY_URL ?? '';
@@ -41,6 +42,15 @@ export async function POST(req: NextRequest) {
     if (!quota.allowed) return NextResponse.json(quotaRefusal(quota), { status: 402 });
   }
 
+  // No payment for a marketplace item that is not held for this buyer, and never at a price
+  // the browser says: the listing's own.
+  let amount = parsed.data.amount;
+  if (isListing(parsed.data.product_id)) {
+    const held = await reserveListing(GW, token, userId, parsed.data.product_id);
+    if (!held.ok) return NextResponse.json({ error: 'NOT_HELD', message: held.message }, { status: held.status });
+    amount = held.price;
+  }
+
   const res = await gatewayFetch(`${GW}/api/payment/create`, {
     method:  'POST',
     headers: {
@@ -51,7 +61,7 @@ export async function POST(req: NextRequest) {
     },
     body: JSON.stringify({
       userId,
-      amount:         parsed.data.amount,
+      amount,
       currency:       'PI',
       payment_method: 'pi',
       // The network comes from THIS request's own Host: the Mainnet app and its

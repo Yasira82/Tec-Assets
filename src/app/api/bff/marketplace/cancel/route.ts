@@ -24,7 +24,8 @@ export const PATCH = createHandler({
       },
     );
 
-    const data = await res.json();
-    return data;
+    // The status with it: a refusal (a buyer is paying) must not reach the seller as "cancelled".
+    const data = await res.json().catch(() => ({}));
+    return Response.json(data, { status: res.status });
   },
 });
