@@ -154,7 +154,7 @@ describe('a marketplace purchase', () => {
     w.__TEC_PI_READY = true;
     w.Pi = { authenticate: async () => ({ accessToken: 'tap-token' }), createPayment: (_d: unknown, c: Callbacks) => { cb = c; } };
     const server = vi.fn(async (url: string, _init?: RequestInit) =>
-      Response.json(url.endsWith('/payment/create') ? { data: { payment: { id: 'pay-1' } } } : {}));
+      Response.json(url.endsWith('/marketplace/reserve') ? { price: 2 } : url.endsWith('/payment/create') ? { data: { payment: { id: 'pay-1' } } } : {}));
     vi.stubGlobal('fetch', server);
     const { useAssetsPage } = await import('@/app/app/hooks/useAssetsPage');
     const { result } = renderHook(() => useAssetsPage());

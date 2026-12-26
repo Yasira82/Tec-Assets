@@ -9,6 +9,7 @@ import { Asset, Listing, WalletData, MainTab, Purchase } from '../types';
 import { handleBuy as hubHandleBuy } from '@yasser172/tec-ui/payment';
 // This app's own payment, like its other three buttons: the package's copy still tells a slow payer that the payment
 // timed out, and sends no Pi token with the approval.
+import { freeListing, holdListing } from '@/lib-client/reserve-listing';
 import { createPaymentRecord, createU2APayment } from '@/lib/pi-payment';
 
 const ASSETS_URL = process.env.NEXT_PUBLIC_ASSETS_URL ?? 'https://assets.tecosystem.app';
@@ -159,9 +160,20 @@ export function useAssetsPage() {
 
   // ── Handlers ──────────────────────────────────────────────
   const handleBuy = useCallback(async (listing: Listing) => {
+    // Held for this buyer first, whichever wallet opens: an item exists once, and π cannot be un-sent.
+    const held = await holdListing(listing.id);
+    if ('refused' in held) { showToast(held.refused, 'error'); fetchListings(); return; }
+    if (held.price !== listing.price) {
+      // The seller changed it after this list was read. They agree to the new price, or they do not pay.
+      freeListing(listing.id);
+      fetchListings();
+      showToast(`The price is now ${held.price}π. Look again before you buy.`, 'error');
+      return;
+    }
+
   if ((window as any).__TEC_PI_FOREIGN_SESSION || !(window as any).__TEC_PI_READY) {
     hubHandleBuy({
-      amount:    listing.price,
+      amount:    held.price,
       memo:      `Buy ${listing.title} — TEC Assets`,
       productId: listing.id,
       returnUrl: `${ASSETS_URL}/app`,
@@ -172,14 +184,14 @@ export function useAssetsPage() {
 
   try {
     const internalId = await createPaymentRecord(
-      listing.price,
+      held.price,
       listing.id,
       `Buy ${listing.title} — TEC Assets`,
     );
-    if (!internalId) { showToast('Payment init failed — try again', 'error'); return; }
+    if (!internalId) { freeListing(listing.id); showToast('Payment init failed — try again', 'error'); return; }
 
     const result = await createU2APayment(
-      listing.price,
+      held.price,
       `Buy ${listing.title} — TEC Assets`,
       { source: 'assets', listing_id: listing.id },
       internalId,
@@ -211,6 +223,8 @@ export function useAssetsPage() {
       refresh();
 
     } else if (result.status === 'cancelled') {
+      // Only here: after an error the π may still have gone, so the hold is left to run out.
+      freeListing(listing.id);
       showToast('Purchase cancelled', 'error');
     } else {
       showToast(`Purchase failed: ${result.message ?? 'unknown'}`, 'error');
@@ -230,10 +244,12 @@ export function useAssetsPage() {
         headers: { 'Content-Type': 'application/json', 'x-csrf-token': getCsrfToken() },
         body:    JSON.stringify({ listingId: cancellingListing.id }),
       });
-      if (res.ok) { fetchListings(); fetchData(); }
-    } catch { /* silent */ }
+      if (res.ok) { fetchListings(); fetchData(); return; }
+      const d = await res.json().catch(() => null) as { message?: unknown } | null;
+      showToast(res.status === 409 && typeof d?.message === 'string' ? d.message : 'Not cancelled. Try again.', 'error');
+    } catch { showToast('Not cancelled. Try again.', 'error'); }
     finally { setCancelLoading(false); setCancellingListing(null); }
-  }, [cancellingListing, fetchListings, fetchData]);
+  }, [cancellingListing, fetchListings, fetchData, showToast]);
 
   const handleCancelFromAssets = useCallback((listingId: string) => {
     setCancellingListing({

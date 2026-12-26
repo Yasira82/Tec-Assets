@@ -30,7 +30,9 @@ export async function readFollowUp(res: Response): Promise<FollowUp> {
   const body = await res.json().catch(() => ({})) as { outcome?: string; error?: string };
   if (res.status === 409 && body.outcome) {
     const why = REASONS[body.outcome] ?? body.outcome;
-    return { state: 'rejected', message: `Payment received but not applied (${why}) — contact support for a refund` };
+    return { state: 'rejected', message: body.outcome === 'REJECTED_TESTNET'
+      ? `Payment received but not applied (${why})`
+      : `Payment received but not applied (${why}). You will get a refund: in a few minutes, open Purchases and give your wallet` };
   }
   return { state: 'failed', message: body.error ?? `Request failed (${res.status})` };
 }

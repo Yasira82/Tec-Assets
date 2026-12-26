@@ -14,6 +14,7 @@ import { ListForSaleModal }   from './components/ListForSaleModal';
 import { CancelConfirmModal } from './components/CancelConfirmModal';
 import { AssetsTab }      from './components/AssetsTab';
 import { MarketplaceTab } from './components/MarketplaceTab';
+import { RefundsCard }    from './components/RefundsCard';
 import { PurchasesTab }   from './components/PurchasesTab';
 import { BalanceTile }    from './components/BalanceTile';
 import { PortfolioTab }   from './components/PortfolioTab';
@@ -239,10 +240,13 @@ function AssetsPageInner() {
           />
         )}
         {s.activeTab === 'purchases' && (
-          <PurchasesTab
-            purchases={s.purchases}
-            onGoMarketplace={() => s.setActiveTab('marketplace')}
-          />
+          <>
+            <RefundsCard />
+            <PurchasesTab
+              purchases={s.purchases}
+              onGoMarketplace={() => s.setActiveTab('marketplace')}
+            />
+          </>
         )}
         {s.activeTab === 'portfolio' && (
           <PortfolioTab

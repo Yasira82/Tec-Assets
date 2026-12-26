@@ -9,7 +9,7 @@ export function MarketplaceTab({
 }: {
   listings:      Listing[];
   currentUserId: string;
-  onBuy:         (listing: Listing) => void;
+  onBuy:         (listing: Listing) => void | Promise<void>;
   onEditPrice:   (listing: Listing) => void;
   onCancel:      (listing: Listing) => void;
   onGoAssets:    () => void;

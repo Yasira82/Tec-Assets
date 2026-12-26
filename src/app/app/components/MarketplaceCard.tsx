@@ -22,7 +22,7 @@ export function MarketplaceCard({
 }: {
   listing:       Listing;
   currentUserId: string;
-  onBuy:         (listing: Listing) => void;
+  onBuy:         (listing: Listing) => void | Promise<void>;
   onEditPrice:   (listing: Listing) => void;
   onCancel:      (listing: Listing) => void;
 }) {
@@ -33,10 +33,11 @@ export function MarketplaceCard({
   const imageUrl = (listing.metadata as Record<string, unknown> | undefined)
     ?.imageUrl as string | undefined;
 
-  const handleBuy = () => {
+  const handleBuy = async () => {
     if (buying) return;
     setBuying(true);
-    onBuy(listing);
+    // Free again once it is over: refused, or the wallet closed, they may try once more.
+    try { await onBuy(listing); } finally { setBuying(false); }
   };
 
   return (
